@@ -1,0 +1,38 @@
+##### System Initialization #####
+include         header.in
+
+timestep        0.5
+thermo          1000
+
+variable T equal {{ job.temperature }}
+variable P equal {{ job.pressure }}
+
+
+##### Minimization #####
+minimize        1.0e-4 1.0e-6 1000 10000
+
+
+##### Equilibration #####
+velocity        all create ${T} {{ job.seed }} rot yes mom yes
+
+{% if job.pressure is not none %}
+fix             fnpt all npt temp ${T} ${T} $(100*dt) iso ${P} ${P} $(1000*dt)
+{% else %}
+fix             fnpt all nvt temp ${T} ${T} $(100*dt)
+{% endif %}
+run             {{ job.equi_steps }}
+unfix           fnpt
+
+
+##### Computation #####
+compute         1 all dipole
+
+
+##### Production #####
+fix             fnvt all nvt temp ${T} ${T} $(100*dt)
+{% if job.dump_freq is not none %}
+dump            dnvt all custom {{ job.dump_freq }} nvt.dump id mol element x y z ix iy iz c_1[1] c_1[2] c_1[3]
+{% else %}
+fix             fpr all print 1000 "${timestep} $(c_1[1]) $(c_1[2]) $(c_1[3])" file dipole.txt
+{% end if %}
+run            	{{ job.prod_steps }}

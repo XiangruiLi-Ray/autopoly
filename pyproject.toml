@@ -16,7 +16,7 @@ dependencies = [
 	"rdkit",
 	"pandas",
 	"matplotlib",
-	"click",
+	"click"
 ]
 
 [project.scripts]

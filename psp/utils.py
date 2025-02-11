@@ -1,29 +1,38 @@
-from rdkit.Chem import rdchem
+from rdkit.Chem import AllChem, rdchem
 from rdkit import Chem
 import numpy as np
 import py3Dmol
 import ase
+from rdkit import Chem
+from rdkit.Chem import rdDistGeom
+import numpy as np
 
 
-def head(mol: rdchem.Mol):
+def head(mol: rdchem.Mol, neighbor = False):
     """
     Here we define atom * with isotope 1 as head
     """
     for atom in mol.GetAtoms():
         if atom.GetSymbol() == "*" and atom.GetIsotope() == 1:
-            neighbor = atom.GetNeighbors()[0]
-            return neighbor.GetIdx()
+            if neighbor == True:
+                neighbor = atom.GetNeighbors()[0]
+                return atom.GetIdx(), neighbor.GetIdx()
+            else: 
+                return atom.GetIdx()
     raise LookupError("Cannot find the head, please check whether your mol contains [*1] atom")
 
 
-def tail(mol: rdchem.Mol):
+def tail(mol: rdchem.Mol, neighbor: bool = False):
     """
     Here we define atom * with isotope 2 as tail
     """
     for atom in mol.GetAtoms():
         if atom.GetSymbol() == "*" and atom.GetIsotope() == 2:
-            neighbor = atom.GetNeighbors()[0]
-            return neighbor.GetIdx()
+            if neighbor == True:
+                neighbor = atom.GetNeighbors()[0]
+                return atom.GetIdx(), neighbor.GetIdx()
+            else: 
+                return atom.GetIdx()
     raise LookupError("Cannot find the tail, please check whether your mol contains [*2] atom")
 
 
@@ -68,21 +77,25 @@ def translate(positions, direction):
     return positions + direction
 
 
-def rotate(positions, axis, angle):
+def rotate(positions, axis, angle, point = None):
     """
     rotate a polymer along a vector with angle
     """
     axis = axis / np.linalg.norm(axis)
 
     K = np.array([[0, -axis[2], axis[1]],
-                  [axis[2], 0, -axis[0]],
-                  [-axis[1], axis[0], 0]])
+                [axis[2], 0, -axis[0]],
+                [-axis[1], axis[0], 0]])
 
     R = (np.eye(3) + 
-         np.sin(angle) * K + 
-         (1 - np.cos(angle)) * np.matmul(K, K))
-
-    return np.dot(positions, R.T)
+        np.sin(angle) * K + 
+        (1 - np.cos(angle)) * np.matmul(K, K))
+    
+    if point == None:
+        return np.dot(positions, R.T)
+    else:
+        translated_positions = positions - point
+        return (np.dot(translated_positions, R.T) + point)
 
 
 def viewer(mol: rdchem.Mol, 
@@ -105,8 +118,8 @@ def connect_ht(mol: rdchem.Mol, bond_type = rdchem.BondType.SINGLE):
     """
     connect head and tail, and update conformer
     """
-    head_idx = head(mol)
-    tail_idx = tail(mol)
+    _, head_idx = head(mol, neighbor=True)
+    _, tail_idx = tail(mol, neighbor=True)
 
     rwmol = Chem.RWMol(mol)
     rwmol.AddBond(head_idx, tail_idx, order = bond_type)
@@ -131,7 +144,7 @@ def connect_ht(mol: rdchem.Mol, bond_type = rdchem.BondType.SINGLE):
     return mol
 
 
-def calc_crystal_cell(positions, scaling = 1.5):
+def calc_crystal_box(positions, scaling: float = 1.0):
     """
     calculate the cell for crystal polymers
     """
@@ -146,12 +159,11 @@ def calc_crystal_cell(positions, scaling = 1.5):
     return xlo, xhi, ylo, yhi, zlo, zhi
 
 
-def rdmol2ase(mol: rdchem.Mol, conf_idx = 0) -> ase.Atoms:
+def rdmol2ase(mol: rdchem.Mol, positions) -> ase.Atoms:
     """
     transform rdmol to ase atoms
     """
-    positions = mol.GetConformers()[conf_idx].GetPositions()
-    xlo, xhi, ylo, yhi, zlo, zhi = calc_crystal_cell(positions)
+    xlo, xhi, ylo, yhi, zlo, zhi = calc_crystal_box(positions)
 
     cell = np.array([
         [xhi-xlo, 0, 0],
@@ -161,16 +173,39 @@ def rdmol2ase(mol: rdchem.Mol, conf_idx = 0) -> ase.Atoms:
 
     ase_atoms = ase.Atoms(
         numbers = [atom.GetAtomicNum() for atom in mol.GetAtoms()],
-        positions = mol.GetConformers()[conf_idx].GetPositions(),
+        positions = positions,
         pbc=True,
         cell=cell
     )
 
     return ase_atoms
 
-def to_lammps(mol):
+def maximize_atom_distance(mol: rdchem.Mol, atom1_idx: int, atom2_idx: int, max_distance: float = 100.0, random_seed = 42):
     """
-    transform rdkit mol to lammps file
+    Maximize distance between two atoms by manipulating the bounds matrix
     """
+    bm = rdDistGeom.GetMoleculeBoundsMatrix(mol)
+    
+    # Set upper bound for these atoms
+    bm[atom1_idx, atom2_idx] = max_distance  # Upper bound
+    bm[atom2_idx, atom1_idx] = max_distance
+    
+    # Create the distance geometry embedding parameters
+    params = rdDistGeom.ETKDGv3()
+    params.SetBoundsMat(bm)  # Set our modified bounds matrix
+    params.pruneRmsThresh = -1  # Don't prune similar conformers
+    params.randomSeed = random_seed
+    
+    # Generate conformer with our constraints
+    success = rdDistGeom.EmbedMolecule(mol, params)
+    
+    if success == -1:
+        raise ValueError("Embedding failed! Try a different max_distance value.")
+    
+    # Calculate achieved distance
+    conf = mol.GetConformer()
+    pos = conf.GetPositions()
+    achieved_distance = np.linalg.norm(pos[atom1_idx] - pos[atom2_idx])
+    
+    return mol, achieved_distance
 
-    return
