@@ -1,0 +1,8 @@
+{
+    "Ethylene": "[1*]CC[2*]",
+    "Vinylidenefluoride": "[1*]C(F)(F)C[2*]",
+    "Trifluoroethylene": "[1*]C(F)(F)C(F)[2*]",
+    "Chlorofluoroethylene": "[1*]C(F)(Cl)C[2*]",
+    "Chlorotrifluoroethylene": "[1*]C(F)(Cl)C(F)(F)[2*]",
+    "Methyl methylacrylate": "[1*]CC(COOC)[2*]"
+}

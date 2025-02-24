@@ -3,9 +3,9 @@ requires = ["setuptools", "setuptools-scm"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "psp"
+name = "autopoly"
 version = "2025.01.14"
-description = "polymer structure predictor based on J. Phys. Chem. Lett. 2020, 11, 5823−5829"
+description = "automated pipeline for homopolymer and copolymer design"
 authors = [{name = "Xiangrui Li", email = "xiangruili0307@ucla.edu"}]
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
-psp = "psp.cli.main:psp"
+autopoly = "autopoly.cli.main:autopoly"
 
 [tool.setuptools]
-packages = ["psp"]
+packages = ["autopoly"]

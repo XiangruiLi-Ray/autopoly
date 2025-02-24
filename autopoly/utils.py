@@ -1,4 +1,4 @@
-from rdkit.Chem import AllChem, rdchem
+from rdkit.Chem import AllChem, rdchem, rdmolops
 from rdkit import Chem
 import numpy as np
 import py3Dmol
@@ -6,6 +6,8 @@ import ase
 from rdkit import Chem
 from rdkit.Chem import rdDistGeom
 import numpy as np
+import json
+import pandas as pd
 
 
 def head(mol: rdchem.Mol, neighbor = False):
@@ -209,3 +211,49 @@ def maximize_atom_distance(mol: rdchem.Mol, atom1_idx: int, atom2_idx: int, max_
     
     return mol, achieved_distance
 
+
+def estimate_shortest_path(mol: rdchem.Mol, idx1: int, idx2: int, scaling: float = 1.1) -> float:
+    """
+    Find the length of shortest path based on bond length
+    """
+    # embed molecule based on general method
+    AllChem.EmbedMolecule(mol, randomSeed=42)  # Generate 3D coordinates
+    AllChem.MMFFOptimizeMolecule(mol) 
+    path = rdmolops.GetShortestPath(mol, idx1, idx2)
+
+    total_distance = 0
+    for i in range(len(path) - 1):
+        # Get bond between consecutive atoms in path
+        bond = mol.GetBondBetweenAtoms(path[i], path[i+1])
+        # Get bond length
+        bond_length = AllChem.GetBondLength(mol.GetConformer(), path[i], path[i+1])
+        total_distance += bond_length
+    return total_distance * scaling
+
+
+def gas_phase_charges():
+    """
+    This function is to assign gas phase charges to the molecule
+    (to make sure faster performance instead of AM1-BCC method slowdown for large system)
+    """
+    
+    return
+
+
+def load_json_file(dir) -> dict:
+    with open(dir, 'r') as f:
+        data = json.load(dir)
+    
+    return data
+
+def load_text_file(dir) -> pd.DataFrame:
+    with open(dir, 'r') as f:
+        df = pd.read_csv(dir, sep=" ", names= ["step", "temp", "tot_p" , "x_p", "y_p", "z_p"], comment= "#")
+    
+    return df
+
+
+
+
+
+    
