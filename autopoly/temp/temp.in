@@ -31,8 +31,7 @@ compute         1 all dipole
 ##### Production #####
 fix             fnvt all nvt temp ${T} ${T} $(100*dt)
 {% if job.dump_freq is not none %}
-dump            dnvt all custom {{ job.dump_freq }} nvt.dump id mol element x y z ix iy iz c_1[1] c_1[2] c_1[3]
-{% else %}
-fix             fpr all print 1000 "${timestep} $(c_1[1]) $(c_1[2]) $(c_1[3])" file dipole.txt
+dump            dnvt all custom {{ job.dump_freq }} npt.dump id mol element x y z ix iy iz
 {% end if %}
+fix             fpr all print 1000 "${timestep} $(c_1) $(c_1[1]) $(c_1[2]) $(c_1[3])" file dipole.txt
 run            	{{ job.prod_steps }}

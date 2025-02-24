@@ -1,8 +1,8 @@
 from rdkit.Chem import AllChem as Chem
-from psp.utils import *
+from autopoly.utils import *
 import numpy as np
-from psp.calc import *
-from psp.poly import *
+from autopoly.calc import *
+from autopoly.poly import *
 from openff.toolkit import Molecule, Topology, ForceField, unit
 from openff.interchange import Interchange
 from openff.interchange.components.mdconfig import MDConfig
@@ -67,6 +67,8 @@ def gas_sim(smi: str,
     ff = ForceField(DEFAULT_FF)
 
     # create interchange
+    if len(molecule.atoms) > 100:
+        print("Molecule contains over 100 atoms and partial charge assignment will be slow")
     interchange = Interchange.from_smirnoff(ff, top, box = box_size * UNIT_CUBE * unit.angstrom)
 
     return interchange
@@ -100,6 +102,8 @@ def amorphous_sim(smi: str,
     ff = ForceField(DEFAULT_FF)
 
     # assign charges individually or all together
+    if len(molecule.atoms) > 100:
+        print("Molecule contains over 100 atoms and partial charge assignment will be slow")
     if sep_charge:
         molecule.assign_partial_charges('am1bcc', use_conformers=molecule.conformers)
         interchange = Interchange.from_smirnoff(ff, top, box = box_size * UNIT_CUBE * unit.angstrom, charge_from_molecules= [molecule] * n_mols)
@@ -180,6 +184,8 @@ def crystal_sim(smi: str,
     ])
 
     # assign charges individually or all together
+    if len(molecule.atoms) > 100:
+        print("Molecule contains over 100 atoms and partial charge assignment will be slow")
     if sep_charge:
         molecule.assign_partial_charges('am1bcc', use_conformers=molecule.conformers)
         interchange = Interchange.from_smirnoff(ff, top, positions=final_positions * unit.angstrom, box=box * unit.angstrom, charge_from_molecules = [molecule]*ycell*zcell)
