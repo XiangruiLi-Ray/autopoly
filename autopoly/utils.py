@@ -231,28 +231,6 @@ def estimate_shortest_path(mol: rdchem.Mol, idx1: int, idx2: int, scaling: float
     return total_distance * scaling
 
 
-def gas_phase_charges():
-    """
-    This function is to assign gas phase charges to the molecule
-    (to make sure faster performance instead of AM1-BCC method slowdown for large system)
-    """
-    
-    return
-
-
-def load_json_file(dir) -> dict:
-    with open(dir, 'r') as f:
-        data = json.load(dir)
-    
-    return data
-
-def load_text_file(dir) -> pd.DataFrame:
-    with open(dir, 'r') as f:
-        df = pd.read_csv(dir, sep=" ", names= ["step", "temp", "tot_p" , "x_p", "y_p", "z_p"], comment= "#")
-    
-    return df
-
-
 
 
 

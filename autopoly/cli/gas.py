@@ -1,6 +1,5 @@
 import json
 import click
-import uuid
 import os
 from autopoly.create import gas_sim, create_lammps_files
 from autopoly.render import write_input_file
