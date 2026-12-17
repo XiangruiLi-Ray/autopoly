@@ -1,6 +1,8 @@
 # Autopoly
 automated pipeline for polyer design
 
+![Autopoly poster: an automated pipeline for copolymer design, from monomer selection to simulation](assets/APS-poster.jpg)
+
 # Installation
 Have openff-toolkit installed in your working environment
 
